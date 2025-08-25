@@ -6,6 +6,7 @@ from collections import defaultdict
 from typing import cast, Dict, Union, Any, Type
 
 import numpy as np
+import sys
 
 from mlagents_envs.side_channel.stats_side_channel import StatsAggregationMethod
 from mlagents_envs.logging_util import get_logger

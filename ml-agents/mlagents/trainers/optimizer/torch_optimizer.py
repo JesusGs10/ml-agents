@@ -10,6 +10,8 @@ from mlagents.trainers.torch_entities.components.reward_providers import (
     create_reward_provider,
 )
 
+from mlagents.trainers.torch_entities.components.reward_providers.llm_reward_provider import LLMRewardProvider
+
 from mlagents.trainers.policy.torch_policy import TorchPolicy
 from mlagents.trainers.optimizer import Optimizer
 from mlagents.trainers.settings import (
@@ -19,6 +21,7 @@ from mlagents.trainers.settings import (
 )
 from mlagents.trainers.torch_entities.utils import ModelUtils
 
+model = None
 
 class TorchOptimizer(Optimizer):
     def __init__(self, policy: TorchPolicy, trainer_settings: TrainerSettings):
@@ -59,9 +62,14 @@ class TorchOptimizer(Optimizer):
         """
         for reward_signal, settings in reward_signal_configs.items():
             # Name reward signals by string in case we have duplicates later
-            self.reward_signals[reward_signal.value] = create_reward_provider(
-                reward_signal, self.policy.behavior_spec, settings
-            )
+            if  reward_signal is RewardSignalType.LLM:
+                self.reward_signals[reward_signal.value] = LLMRewardProvider(
+                    self.policy.behavior_spec, settings
+                )
+            else:
+                self.reward_signals[reward_signal.value] = create_reward_provider(
+                    reward_signal, self.policy.behavior_spec, settings
+                )
 
     def _evaluate_by_sequence(
         self, tensor_obs: List[torch.Tensor], initial_memory: torch.Tensor
@@ -171,6 +179,7 @@ class TorchOptimizer(Optimizer):
         current_obs = [
             ModelUtils.list_to_tensor(obs) for obs in ObsUtil.from_buffer(batch, n_obs)
         ]
+
         next_obs = [ModelUtils.list_to_tensor(obs) for obs in next_obs]
 
         next_obs = [obs.unsqueeze(0) for obs in next_obs]

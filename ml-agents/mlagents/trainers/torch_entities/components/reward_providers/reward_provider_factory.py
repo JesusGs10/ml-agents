@@ -18,6 +18,9 @@ from mlagents.trainers.torch_entities.components.reward_providers.gail_reward_pr
 from mlagents.trainers.torch_entities.components.reward_providers.rnd_reward_provider import (
     RNDRewardProvider,
 )
+from mlagents.trainers.torch_entities.components.reward_providers.llm_reward_provider import (
+    LLMRewardProvider,
+)
 
 from mlagents_envs.base_env import BehaviorSpec
 
@@ -26,6 +29,7 @@ NAME_TO_CLASS: Dict[RewardSignalType, Type[BaseRewardProvider]] = {
     RewardSignalType.CURIOSITY: CuriosityRewardProvider,
     RewardSignalType.GAIL: GAILRewardProvider,
     RewardSignalType.RND: RNDRewardProvider,
+    RewardSignalType.LLM: LLMRewardProvider,
 }
 
 

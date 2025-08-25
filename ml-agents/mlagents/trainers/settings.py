@@ -182,6 +182,7 @@ class RewardSignalType(Enum):
     GAIL: str = "gail"
     CURIOSITY: str = "curiosity"
     RND: str = "rnd"
+    LLM: str = "LLM"
 
     def to_settings(self) -> type:
         _mapping = {
@@ -189,6 +190,7 @@ class RewardSignalType(Enum):
             RewardSignalType.GAIL: GAILSettings,
             RewardSignalType.CURIOSITY: CuriositySettings,
             RewardSignalType.RND: RNDSettings,
+            RewardSignalType.LLM: LLMSettings,
         }
         return _mapping[self]
 
@@ -248,6 +250,14 @@ class CuriositySettings(RewardSignalSettings):
 class RNDSettings(RewardSignalSettings):
     learning_rate: float = 1e-4
     encoding_size: Optional[int] = None
+
+@attr.s(auto_attribs=True, kw_only=True)
+class LLMSettings(RewardSignalSettings):
+    api_key: str
+    model_name: str = "gemini-2.5-flash"
+    temperature: float = 0.7
+    max_tokens: int = 32
+    llm_evaluation_chance: float = 0.1
 
 
 # SAMPLERS #############################################################################

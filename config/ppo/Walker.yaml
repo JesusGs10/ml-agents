@@ -16,10 +16,14 @@ behaviors:
       num_layers: 3
       vis_encode_type: simple
     reward_signals:
-      extrinsic:
-        gamma: 0.995
-        strength: 1.0
+      LLM:
+        strength: 10
+        api_key: "AIzaSyDa1OdCD8yryYQYS3Xz_8rkrZUdcmd0B3o"
+        model_name: "gemini-2.5-pro"
+        temperature: 0.5
+        max_tokens:  32
+        llm_evaluation_chance: 14995
     keep_checkpoints: 5
     max_steps: 30000000
     time_horizon: 1000
-    summary_freq: 30000
+    summary_freq: 15000
