@@ -1,0 +1,47 @@
+{
+    "Walker": {
+        "checkpoints": [
+            {
+                "steps": 499993,
+                "file_path": "results\\walker-test-020\\Walker\\Walker-499993.onnx",
+                "reward": 4.313669062841433,
+                "creation_time": 1756716062.3996654,
+                "auxillary_file_paths": [
+                    "results\\walker-test-020\\Walker\\Walker-499993.pt"
+                ]
+            },
+            {
+                "steps": 999978,
+                "file_path": "results\\walker-test-020\\Walker\\Walker-999978.onnx",
+                "reward": 11.420409359029822,
+                "creation_time": 1756716902.740625,
+                "auxillary_file_paths": [
+                    "results\\walker-test-020\\Walker\\Walker-999978.pt"
+                ]
+            },
+            {
+                "steps": 1005999,
+                "file_path": "results\\walker-test-020\\Walker\\Walker-1005999.onnx",
+                "reward": 11.762841215500465,
+                "creation_time": 1756716916.148617,
+                "auxillary_file_paths": [
+                    "results\\walker-test-020\\Walker\\Walker-1005999.pt"
+                ]
+            }
+        ],
+        "final_checkpoint": {
+            "steps": 1005999,
+            "file_path": "results\\walker-test-020\\Walker.onnx",
+            "reward": 11.762841215500465,
+            "creation_time": 1756716916.148617,
+            "auxillary_file_paths": [
+                "results\\walker-test-020\\Walker\\Walker-1005999.pt"
+            ]
+        }
+    },
+    "metadata": {
+        "stats_format_version": "0.3.0",
+        "mlagents_version": "1.1.0",
+        "torch_version": "2.2.2+cu121"
+    }
+}

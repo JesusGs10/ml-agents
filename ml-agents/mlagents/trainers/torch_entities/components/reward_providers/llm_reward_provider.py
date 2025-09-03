@@ -10,6 +10,8 @@ from mlagents_envs import logging_util
 from mlagents_envs.base_env import BehaviorSpec
 from typing import Optional, Dict, List
 from mlagents.trainers.trajectory import ObservationKeyPrefix
+from mlagents.trainers.stats import StatsReporter
+
 
 import sys
 import json
@@ -63,6 +65,7 @@ class LLMRewardProvider(BaseRewardProvider):
             self.checkpoint = torch.load(CHECKPOINT_PATH)
             self.model.load_state_dict(self.checkpoint["model_state_dict"])
             self.model.eval()
+            self.stats_reporter = StatsReporter("CustomReward")
 
             logger.info(f"[LLMRewardSignal] Recompensa basada en LLM ({settings.model_name}) iniciada correctamente.")
         except Exception as e:
@@ -109,16 +112,19 @@ class LLMRewardProvider(BaseRewardProvider):
         '''
     
         r_extr = self.get_extrinsic_reward(mini_batch)
-        predicted = self.evaluate_with_nn(mini_batch)
+        return r_extr
+        Phi = self.evaluate_with_nn(mini_batch)
+        #print(r_extr)
+        #print(Phi)
+        
 
         #print("r_extr: ", r_extr)
         #print("predicted: ", predicted)
         gamma = 0.99
-        Phi = predicted    # convención: predicted[i] ≈ Phi(curr)
-        shaping = np.zeros_like(Phi)
-        is_terminal = (r_extr == -1.0) 
+        shaping = np.zeros_like(Phi, dtype=np.float32)
+        dones = mini_batch[BufferKey.DONE]
         for i in range(1, len(Phi)):
-            if is_terminal[i-1]:
+            if dones[i-1]:
                 shaping[i] = 0.0
             else:
                 shaping[i] = gamma * Phi[i] - Phi[i-1]
@@ -132,6 +138,13 @@ class LLMRewardProvider(BaseRewardProvider):
 
         alpha = alpha_for_fraction(r_extr, shaping, fraction=0.25)
         final = np.clip(r_extr + alpha * shaping, -1.0, 1.0)
+        #print(f"Step {self.step_counter}: r_extr={r_extr[3]}, shaping={shaping[3]}, final={final[3]}")
+        self.stats_reporter.add_stat("Rewards/Extrinsic", float(np.mean(r_extr)))
+        self.stats_reporter.add_stat("Rewards/Shaping", float(np.mean(shaping)))
+        self.stats_reporter.add_stat("Rewards/Final", float(np.mean(final)))
+
+
+        #sys.exit(0)
         '''
         alpha = 0.2
         shaped = predicted - 0.5
@@ -171,12 +184,73 @@ class LLMRewardProvider(BaseRewardProvider):
         y_mean = self.checkpoint["y_mean"]
         y_std = self.checkpoint["y_std"]
 
+        # Asegurar tensores torch y device coherente
+        # Si son numpy/torch mix -> convertir a torch
+        if not isinstance(X_mean, torch.Tensor):
+            X_mean = torch.tensor(X_mean, dtype=torch.float32)
+        if not isinstance(X_std, torch.Tensor):
+            X_std = torch.tensor(X_std, dtype=torch.float32)
+        # mover al DEVICE
+        X_mean = X_mean.to(DEVICE)
+        X_std = X_std.to(DEVICE)
+
         obs = mini_batch[self.vec_obs_key]
         batch_size = len(obs)
         dones = mini_batch[BufferKey.DONE]
 
         rewards = np.full(batch_size, 0.5, dtype=np.float32)
 
+        valid_idxs = []
+        X_batch_list = []
+        for i in range(1, batch_size):
+            if dones[i-1]:
+                continue
+            prev = obs[i-1]
+            cur  = obs[i]
+            # construir features EXACTAMENTE igual que en entrenamiento!
+            prev_metrics = [
+                np.linalg.norm(prev[15:18]),
+                float(prev[1]), float(prev[2]), float(prev[3]),
+                float(prev[0]),
+                float(prev[11:15][3])
+            ]
+            curr_metrics = [
+                np.linalg.norm(cur[15:18]),
+                float(cur[1]), float(cur[2]), float(cur[3]),
+                float(cur[0]),
+                float(cur[11:15][3])
+            ]
+            vec = prev_metrics + curr_metrics  # length D
+            X_batch_list.append(vec)
+            valid_idxs.append(i)
+
+        # Default: 0.5 para todos
+        preds = np.full(batch_size, 0.5, dtype=np.float32)
+
+        if len(X_batch_list) == 0:
+            return preds
+
+        # convertir a tensor y normalizar (vectorizado)
+        X_batch_tensor = torch.tensor(np.array(X_batch_list), dtype=torch.float32, device=DEVICE)
+        X_norm = (X_batch_tensor - X_mean) / X_std
+
+        # inferencia en batch
+        self.model.eval()
+        with torch.no_grad():
+            out_norm = self.model(X_norm).cpu().numpy().astype(np.float32)  # shape (N_valid,)
+        # desnormalizar
+        out_des = out_norm * (y_std if not isinstance(y_std, torch.Tensor) else y_std.cpu().numpy()) + (y_mean if not isinstance(y_mean, torch.Tensor) else y_mean.cpu().numpy())
+
+        # opcional: clip predicciones a rango plausible (ej. [0,1])
+        out_des = np.clip(out_des, 0.0, 1.0)
+
+        # rellenar en preds
+        for idx, val in zip(valid_idxs, out_des):
+            preds[idx] = float(val)
+
+        return preds
+
+        '''
         for i in range(1, batch_size):
             # Un paso no se puede evaluar si es el primero del batch (i=0) o si el paso anterior fue el final de un episodio (dones[i-1] es True)
             is_first_step = (i == 0) or dones[i - 1]
@@ -216,6 +290,7 @@ class LLMRewardProvider(BaseRewardProvider):
                 predicted_score = (predicted_score_normalized.item() * y_std) + y_mean
 
                 rewards[i] = predicted_score
+            '''
         return rewards
     
     def evaluate_with_llm(self, mini_batch: AgentBuffer) -> np.ndarray:
