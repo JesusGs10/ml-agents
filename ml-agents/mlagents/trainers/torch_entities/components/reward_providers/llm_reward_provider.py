@@ -61,18 +61,11 @@ class LLMRewardProvider(BaseRewardProvider):
             self.bonus = 0.0
             self.prueba = 0
             self.input_dim = 12
-<<<<<<< HEAD
-            #self.model = SimpleMLP(self.input_dim).to(DEVICE)
-            #self.checkpoint = torch.load(CHECKPOINT_PATH)
-            #self.model.load_state_dict(self.checkpoint["model_state_dict"])
-            #self.model.eval()
-=======
             self.model = SimpleMLP(self.input_dim).to(DEVICE)
             self.checkpoint = torch.load(CHECKPOINT_PATH)
             self.model.load_state_dict(self.checkpoint["model_state_dict"])
             self.model.eval()
             self.stats_reporter = StatsReporter("CustomReward")
->>>>>>> f6637aa794addcd37027ea8fe2f1467e743fa102
 
             logger.info(f"[LLMRewardSignal] Recompensa basada en LLM ({settings.model_name}) iniciada correctamente.")
         except Exception as e:
@@ -119,17 +112,11 @@ class LLMRewardProvider(BaseRewardProvider):
         '''
     
         r_extr = self.get_extrinsic_reward(mini_batch)
-<<<<<<< HEAD
-        final = r_extr
-        '''
-        predicted = self.evaluate_with_nn(mini_batch)
-=======
         return r_extr
         Phi = self.evaluate_with_nn(mini_batch)
         #print(r_extr)
         #print(Phi)
         
->>>>>>> f6637aa794addcd37027ea8fe2f1467e743fa102
 
         #print("r_extr: ", r_extr)
         #print("predicted: ", predicted)
@@ -158,7 +145,6 @@ class LLMRewardProvider(BaseRewardProvider):
 
 
         #sys.exit(0)
-        '''
         '''
         alpha = 0.2
         shaped = predicted - 0.5
