@@ -1,0 +1,38 @@
+{
+    "Walker": {
+        "checkpoints": [
+            {
+                "steps": 0,
+                "file_path": "results\\walker-test-024Con\\Walker\\Walker-0.onnx",
+                "reward": null,
+                "creation_time": 1757251868.1404922,
+                "auxillary_file_paths": [
+                    "results\\walker-test-024Con\\Walker\\Walker-0.pt"
+                ]
+            },
+            {
+                "steps": 13099,
+                "file_path": "results\\walker-test-024Con\\Walker\\Walker-13099.onnx",
+                "reward": -0.6936155835180792,
+                "creation_time": 1757251924.433296,
+                "auxillary_file_paths": [
+                    "results\\walker-test-024Con\\Walker\\Walker-13099.pt"
+                ]
+            }
+        ],
+        "final_checkpoint": {
+            "steps": 13099,
+            "file_path": "results\\walker-test-024Con\\Walker.onnx",
+            "reward": -0.6936155835180792,
+            "creation_time": 1757251924.433296,
+            "auxillary_file_paths": [
+                "results\\walker-test-024Con\\Walker\\Walker-13099.pt"
+            ]
+        }
+    },
+    "metadata": {
+        "stats_format_version": "0.3.0",
+        "mlagents_version": "1.1.0",
+        "torch_version": "2.2.2+cu121"
+    }
+}
