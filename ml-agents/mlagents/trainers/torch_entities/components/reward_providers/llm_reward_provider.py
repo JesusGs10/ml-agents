@@ -23,7 +23,8 @@ from torch import nn
 logger = logging_util.get_logger(__name__)
 DATASET_PATH = r"C:\Users\Jesus\ml-agents\ml-agents\mlagents\trainers\torch_entities\components\reward_providers\llm_dataset.jsonl"
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-CHECKPOINT_PATH = r"C:\Users\Jesus\Desktop\mlp\checkpoints\best_model.pt"
+#CHECKPOINT_PATH = r"C:\Users\Jesus\Desktop\mlp\checkpoints\best_model.pt"
+CHECKPOINT_PATH = r"/Users/jesusgimenez/Desktop/mlp/checkpoints/best_model.pt"
 
 class LLMRewardProvider(BaseRewardProvider):
     def __init__(self, spec: BehaviorSpec, settings: LLMSettings):
@@ -112,7 +113,7 @@ class LLMRewardProvider(BaseRewardProvider):
         '''
     
         r_extr = self.get_extrinsic_reward(mini_batch)
-        return r_extr
+        #return r_extr
         Phi = self.evaluate_with_nn(mini_batch)
         #print(r_extr)
         #print(Phi)
