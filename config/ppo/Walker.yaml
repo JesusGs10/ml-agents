@@ -18,7 +18,6 @@ behaviors:
     reward_signals:
       LLM:
         strength: 10
-        
         model_name: "gemini-3-flash-preview"
         #model_name: "gemini-3-pro-preview"
         temperature: 0.5
