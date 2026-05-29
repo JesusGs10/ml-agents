@@ -14,6 +14,7 @@ from mlagents.trainers.stats import StatsReporter
 
 
 import sys
+import time
 import json
 import random
 from pathlib import Path
@@ -21,9 +22,14 @@ import torch
 from torch import nn
 
 logger = logging_util.get_logger(__name__)
-DATASET_PATH = r"C:\Users\Jesus\ml-agents\ml-agents\mlagents\trainers\torch_entities\components\reward_providers\llm_dataset.jsonl"
+#DATASET_PATH = r"C:\Users\Jesus\ml-agents\ml-agents\mlagents\trainers\torch_entities\components\reward_providers\llm_dataset.jsonl"
+#DATASET_PATH = r"C:\Users\Jesus\ml-agents\ml-agents\mlagents\trainers\torch_entities\components\reward_providers\llm_dataset_action.jsonl"
+#DATASET_PATH = r"C:\Users\Jesus\ml-agents\ml-agents\mlagents\trainers\torch_entities\components\reward_providers\llm_dataset_action_gemini-3-flash-preview.jsonl"
+#DATASET_PATH = r"C:\Users\Jesus\ml-agents\ml-agents\mlagents\trainers\torch_entities\components\reward_providers\llm_dataset_gemini-3-flash-preview-libertad.jsonl"
+DATASET_PATH = r"C:\Users\Jesus\ml-agents\ml-agents\mlagents\trainers\torch_entities\components\reward_providers\llm_dataset_gemini-3-flash-preview-reglas.jsonl"
 DEVICE = torch.device("cuda" if torch.cuda.is_available() else "cpu")
-CHECKPOINT_PATH = r"C:\Users\Jesus\Desktop\mlp\checkpoints\best_model.pt"
+#CHECKPOINT_PATH = r"C:\Users\Jesus\Desktop\mlp\checkpoints\best_model.pt"
+CHECKPOINT_PATH = r"C:\Users\Jesus\Desktop\mlp\checkpoints\best_model_NoAction-Final-Libertad.pt"
 #CHECKPOINT_PATH = r"/Users/jesusgimenez/Desktop/mlp/checkpoints/best_model.pt"
 
 class LLMRewardProvider(BaseRewardProvider):
@@ -31,17 +37,31 @@ class LLMRewardProvider(BaseRewardProvider):
         super().__init__(spec, settings)        
         try:
             logger.info("[LLMRewardSignal] Recompensa basada en LLM iniciada correctamente.")
+            class ResidualBlock(nn.Module):
+                def __init__(self, dim):
+                    super().__init__()
+                    self.block = nn.Sequential(
+                        nn.Linear(dim, dim),
+                        nn.BatchNorm1d(dim),
+                        nn.LeakyReLU(0.1),
+                        nn.Linear(dim, dim),
+                        nn.BatchNorm1d(dim)
+                    )
+                    self.activation = nn.LeakyReLU(0.1)
+                def forward(self, x):
+                    return self.activation(x + self.block(x))
+                
             class SimpleMLP(nn.Module):
                 def __init__(self, input_dim):
                     super().__init__()
                     self.net = nn.Sequential(
-                        nn.Linear(input_dim, 64),
-                        nn.ReLU(),
-                        nn.Dropout(0.1),
-                        nn.Linear(64, 32),
-                        nn.ReLU(),
-                        nn.Linear(32, 1)
-                    )
+                    nn.Linear(input_dim, 256),
+                    nn.LeakyReLU(0.1),
+                    ResidualBlock(256),
+                    nn.Linear(256, 64),
+                    nn.LeakyReLU(0.1),
+                    nn.Linear(64, 1)
+                )
                 def forward(self, x):
                     return self.net(x).squeeze(-1)
 
@@ -62,8 +82,9 @@ class LLMRewardProvider(BaseRewardProvider):
             self.bonus = 0.0
             self.prueba = 0
             self.input_dim = 12
+            self.input_dim_action = 18
             self.model = SimpleMLP(self.input_dim).to(DEVICE)
-            self.checkpoint = torch.load(CHECKPOINT_PATH)
+            self.checkpoint = torch.load(CHECKPOINT_PATH, map_location=DEVICE)
             self.model.load_state_dict(self.checkpoint["model_state_dict"])
             self.model.eval()
             self.stats_reporter = StatsReporter("CustomReward")
@@ -111,9 +132,17 @@ class LLMRewardProvider(BaseRewardProvider):
             #print("evaluate extrinsic")
             return self.get_extrinsic_reward(mini_batch)
         '''
-    
+        '''
+        if self.step_counter >= self.next_llm_evaluation_step:
+            logger.info(f"Paso {self.step_counter} / {self.next_llm_evaluation_step}. Activando evaluación por LLM.")
+            self.evaluate_with_llm_2(mini_batch)
+
+            # Actualizamos el umbral para la *siguiente* llamada
+            self.next_llm_evaluation_step += self.llm_evaluation_chance
+        '''
+        
         r_extr = self.get_extrinsic_reward(mini_batch)
-        return r_extr
+        #return r_extr
         Phi = self.evaluate_with_nn(mini_batch)
         #print(r_extr)
         #print(Phi)
@@ -198,6 +227,7 @@ class LLMRewardProvider(BaseRewardProvider):
         obs = mini_batch[self.vec_obs_key]
         batch_size = len(obs)
         dones = mini_batch[BufferKey.DONE]
+        #actions = mini_batch[BufferKey.CONTINUOUS_ACTION]
 
         rewards = np.full(batch_size, 0.5, dtype=np.float32)
 
@@ -207,21 +237,30 @@ class LLMRewardProvider(BaseRewardProvider):
             if dones[i-1]:
                 continue
             prev = obs[i-1]
-            cur  = obs[i]
+            #action = actions[i-1]
+            cur = obs[i]
             # construir features EXACTAMENTE igual que en entrenamiento!
-            prev_metrics = [
+            prev_metrics = np.array([
                 np.linalg.norm(prev[15:18]),
                 float(prev[1]), float(prev[2]), float(prev[3]),
                 float(prev[0]),
                 float(prev[11:15][3])
-            ]
-            curr_metrics = [
+            ], dtype=np.float32)
+            curr_metrics = np.array([
                 np.linalg.norm(cur[15:18]),
                 float(cur[1]), float(cur[2]), float(cur[3]),
                 float(cur[0]),
                 float(cur[11:15][3])
-            ]
-            vec = prev_metrics + curr_metrics  # length D
+            ], dtype=np.float32)
+            '''action_metrics = np.array([
+                np.linalg.norm(action[15:18]),
+                float(action[1]), float(action[2]), float(action[3]),
+                float(action[0]),
+                float(action[11:15][3])
+            ], dtype=np.float32)'''
+            delta = curr_metrics - prev_metrics
+            #vec = np.concatenate([curr_metrics, delta, action_metrics])
+            vec = np.concatenate([curr_metrics, delta])
             X_batch_list.append(vec)
             valid_idxs.append(i)
 
@@ -238,16 +277,17 @@ class LLMRewardProvider(BaseRewardProvider):
         # inferencia en batch
         self.model.eval()
         with torch.no_grad():
-            out_norm = self.model(X_norm).cpu().numpy().astype(np.float32)  # shape (N_valid,)
-        # desnormalizar
-        out_des = out_norm * (y_std if not isinstance(y_std, torch.Tensor) else y_std.cpu().numpy()) + (y_mean if not isinstance(y_mean, torch.Tensor) else y_mean.cpu().numpy())
-
-        # opcional: clip predicciones a rango plausible (ej. [0,1])
-        out_des = np.clip(out_des, 0.0, 1.0)
+            # desnormalizar
+            out_norm = self.model(X_norm) # Salida escalada
+            
+            # 5. Desnormalización (Volver al rango del score original)
+            out_des = (out_norm * y_std) + y_mean
+            out_des = out_des.cpu().numpy()
 
         # rellenar en preds
         for idx, val in zip(valid_idxs, out_des):
-            preds[idx] = float(val)
+            # opcional: clip predicciones a rango plausible (ej. [0,1])
+            preds[idx] = np.clip(float(val), 0.0, 1.0)
 
         return preds
 
@@ -337,6 +377,7 @@ class LLMRewardProvider(BaseRewardProvider):
             prompt_list.append(prompt_dict)
         
         prompt_list_json = json.dumps(prompt_list, indent=2)
+    
         batch_prompt = (
             "Eres un experto en robótica. A continuación se presenta un lote de estados de un agente humanoide en formato JSON. "
             "Para cada estado, proporciona una recompensa de 0.0 (muy malo) a 1.0 (excelente).\n\n"
@@ -345,6 +386,7 @@ class LLMRewardProvider(BaseRewardProvider):
             "Ejemplo de respuesta deseada: {\"0\": 0.1, \"1\": 0.8, \"2\": 0.5}\n\n"
             f"Datos de los estados a evaluar:\n{prompt_list_json}"
         )
+        
 
         response = self.model.generate_content(
             batch_prompt,
@@ -400,18 +442,20 @@ class LLMRewardProvider(BaseRewardProvider):
         sample = {
             "prev_metrics": prev_obs.tolist() if hasattr(prev_obs, "tolist") else prev_obs,
             "curr_metrics": curr_obs.tolist() if hasattr(curr_obs, "tolist") else curr_obs,
+            #"action":  action_obs.tolist() if hasattr(action_obs, "tolist") else action_obs,
             "score": float(score)
         }
 
         with open(DATASET_PATH, "a") as f:
             f.write(json.dumps(sample) + "\n")
 
-    def evaluate_with_llm(self, mini_batch: AgentBuffer) -> np.ndarray:
+    def evaluate_with_llm_2(self, mini_batch: AgentBuffer) -> np.ndarray:
         
         batch_size = mini_batch.num_experiences
         obs = mini_batch[self.vec_obs_key]
         # [NUEVO] Obtenemos el flag 'done' para saber dónde terminan los episodios
         dones = mini_batch[BufferKey.DONE]
+        #actions = mini_batch[BufferKey.CONTINUOUS_ACTION]
         
         # [NUEVO] Inicializamos las recompensas a 0.5 (neutral) por defecto.
         # Los estados de inicio de episodio se quedarán con esta recompensa.
@@ -428,6 +472,7 @@ class LLMRewardProvider(BaseRewardProvider):
             if not is_first_step:
                 
                 prev_obs_vector = obs[i - 1]
+                #action_vector = actions[i - 1]
                 current_obs_vector = obs[i]
 
                 # --- [NUEVO] Creación del prompt basado en la transición ---
@@ -435,6 +480,7 @@ class LLMRewardProvider(BaseRewardProvider):
                     "id": len(prompt_list), # Usamos un ID secuencial para el JSON
                     "estado_anterior": self._extract_metrics_for_prompt(prev_obs_vector),
                     "estado_actual": self._extract_metrics_for_prompt(current_obs_vector)
+                    #"accion": self._extract_metrics_for_prompt(action_vector)
                 }
                 prompt_list.append(prompt_dict)
                 prompt_to_batch_idx_map[len(prompt_list) - 1] = i
@@ -447,14 +493,63 @@ class LLMRewardProvider(BaseRewardProvider):
 
         prompt_list_json = json.dumps(prompt_list, indent=2)
         # [NUEVO] El prompt ahora pide evaluar la MEJORA, no el estado.
+
+        
         batch_prompt = (
-            "Eres un experto en robótica. A continuación se presenta un lote de transiciones de estado (anterior -> actual) de un agente humanoide. "
+            "Actúa como un sistema de función de recompensa algorítmica para un robot humanoide. "
+            "Recibirás un lote de estados en JSON. Tu objetivo es calcular un 'score' escalar (0.0 a 1.0) "
+            "basándote estrictamente en las siguientes reglas de prioridad:\n\n"
+            
+            "1. **Distancia al objetivo (Prioridad ALTA):** Si 'distancia_objetivo' es baja, el score base debe ser alto. "
+            "Si es alta, el score debe caer drásticamente.\n"
+            "2. **Alineación de la cabeza (Prioridad MEDIA):** Actúa como un multiplicador. Una mala alineación (< 0.5) debería penalizar el score final.\n"
+            "3. **Error de velocidad (Prioridad BAJA):** Úsalo para refinar. Menor error sube ligeramente la nota.\n\n"
+            
+            "Evalúa cada estado mentalmente paso a paso, pero devuelve **SOLAMENTE** el resultado final.\n\n"
+            
+            "**FORMATO DE SALIDA OBLIGATORIO**:\n"
+            "Tu respuesta debe ser estricamente un objeto JSON válido plano. Formato: {\"id\": score}. "
+            "Sin bloques de código markdown, sin explicaciones, sin texto extra. Con score de dos decimales."
+            "Ejemplo: {\"0\": 0.15, \"1\": 0.95, \"2\": 0.44}\n\n"
+            
+            f"Datos de entrada:\n{prompt_list_json}"
+        )
+        
+        '''
+        batch_prompt_libertad = (
+            "Actúa como un diseñador experto de funciones de recompensa (Reward Shaping) para Aprendizaje por Refuerzo. "
+            "Tu tarea es evaluar la calidad de las transiciones de un agente humanoide basándote en su estado físico.\n\n"
+
+            "### Contexto de las Variables:\n"
+            "- 'distancia_objetivo': Distancia euclidiana al target. (0 es la meta, valores altos son malos).\n"
+            "- 'error_velocidad': Diferencia entre la velocidad actual y la deseada. (Bajo es mejor).\n"
+            "- 'alineacion_cabeza': Producto escalar (Dot Product) de la mirada hacia el objetivo. (1.0 es perfecto, -1.0 es la dirección opuesta).\n"
+            "- 'velocidad_agente': Vector crudo de velocidad [x, y, z] (para contexto de estabilidad).\n\n"
+
+            "### Objetivo del Agente:\n"
+            "El agente debe acercarse al objetivo de forma eficiente manteniendo la mirada fija en él.\n\n"
+
+            "### Instrucción:\n"
+            "Asigna un 'score' escalar de 0.0 (pésimo estado) a 1.0 (estado ideal) para cada entrada basándote en tu criterio experto global.\n\n"
+
+            "### Formato de Salida:\n"
+            "Devuelve **EXCLUSIVAMENTE** un JSON válido con el formato {\"id\": score}. "
+            "PROHIBIDO incluir texto, explicaciones, markdown o saltos de línea fuera del JSON.\n\n"
+            "Ejemplo: {\"0\": 0.15, \"1\": 0.95, \"2\": 0.44}\n\n"
+
+            f"Datos a evaluar:\n{prompt_list_json}"
+        )
+        '''
+        '''
+        batch_prompt = (
+            "Eres un experto en robótica. A continuación se presenta un lote de transiciones de estado (anterior -> actual) de un agente humanoide y la acción que se tomo para pasar a ese estado actual. "
             "Para cada transición, evalúa la MEJORA. Una recompensa de 1.0 significa una mejora excelente, 0.5 es un cambio neutral o sin importancia, y 0.0 es un mal movimiento.\n\n"
             "Considera: ¿Se acercó al objetivo? ¿Mejoró su velocidad hacia adelante (eje X)? ¿Mantuvo una buena orientación?\n\n"
             "**IMPORTANTE**: Tu respuesta debe ser ÚNICAMENTE el objeto JSON con las recompensas. No incluyas explicaciones.\n\n"
             "Ejemplo de respuesta deseada: {\"0\": 0.8, \"1\": 0.2, \"2\": 0.5}\n\n"
             f"Datos de las transiciones a evaluar:\n{prompt_list_json}"
         )
+        '''
         
         try:
             response = self.model.generate_content(
@@ -483,14 +578,17 @@ class LLMRewardProvider(BaseRewardProvider):
 
                     prev_metrics = prompt_list[prompt_id]["estado_anterior"]
                     curr_metrics = prompt_list[prompt_id]["estado_actual"]
+                    #accion_metrics = prompt_list[prompt_id]["accion"]
 
                     #print(f"prev: {prev_metrics}")
                     #print(f"curr: {curr_metrics}")
                     #print(f"val: {val}")
 
+                    #self.save_llm_sample(prev_metrics, curr_metrics, accion_metrics, val)
                     self.save_llm_sample(prev_metrics, curr_metrics, val)
                     i+=1
-            print(f"introducidos: {i}")        
+            print(f"introducidos: {i}")
+            time.sleep(140)        
             
             logger.info(f"[LLMRewardSignal] Recompensas de transición del LLM procesadas. Media: {np.mean(rewards):.4f}")
             #return rewards

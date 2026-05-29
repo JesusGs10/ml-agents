@@ -18,8 +18,9 @@ behaviors:
     reward_signals:
       LLM:
         strength: 10
-        api_key: "AIzaSyDa1OdCD8yryYQYS3Xz_8rkrZUdcmd0B3o"
-        model_name: "gemini-2.5-pro"
+        
+        model_name: "gemini-3-flash-preview"
+        #model_name: "gemini-3-pro-preview"
         temperature: 0.5
         max_tokens:  32
         llm_evaluation_chance: 14995

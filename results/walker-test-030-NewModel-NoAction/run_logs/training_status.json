@@ -1,0 +1,65 @@
+{
+    "Walker": {
+        "checkpoints": [
+            {
+                "steps": 8499914,
+                "file_path": "results\\walker-test-030-NewModel-NoAction\\Walker\\Walker-8499914.onnx",
+                "reward": 474.97088059451846,
+                "creation_time": 1769281288.6858547,
+                "auxillary_file_paths": [
+                    "results\\walker-test-030-NewModel-NoAction\\Walker\\Walker-8499914.pt"
+                ]
+            },
+            {
+                "steps": 8999016,
+                "file_path": "results\\walker-test-030-NewModel-NoAction\\Walker\\Walker-8999016.onnx",
+                "reward": 454.87022163109344,
+                "creation_time": 1769282049.9257712,
+                "auxillary_file_paths": [
+                    "results\\walker-test-030-NewModel-NoAction\\Walker\\Walker-8999016.pt"
+                ]
+            },
+            {
+                "steps": 9499505,
+                "file_path": "results\\walker-test-030-NewModel-NoAction\\Walker\\Walker-9499505.onnx",
+                "reward": 475.47433382408184,
+                "creation_time": 1769282802.6393964,
+                "auxillary_file_paths": [
+                    "results\\walker-test-030-NewModel-NoAction\\Walker\\Walker-9499505.pt"
+                ]
+            },
+            {
+                "steps": 9999413,
+                "file_path": "results\\walker-test-030-NewModel-NoAction\\Walker\\Walker-9999413.onnx",
+                "reward": 666.6272872230586,
+                "creation_time": 1769283582.7862709,
+                "auxillary_file_paths": [
+                    "results\\walker-test-030-NewModel-NoAction\\Walker\\Walker-9999413.pt"
+                ]
+            },
+            {
+                "steps": 10006914,
+                "file_path": "results\\walker-test-030-NewModel-NoAction\\Walker\\Walker-10006914.onnx",
+                "reward": 586.330318248272,
+                "creation_time": 1769283597.789249,
+                "auxillary_file_paths": [
+                    "results\\walker-test-030-NewModel-NoAction\\Walker\\Walker-10006914.pt"
+                ]
+            }
+        ],
+        "final_checkpoint": {
+            "steps": 10006914,
+            "file_path": "results\\walker-test-030-NewModel-NoAction\\Walker.onnx",
+            "reward": 586.330318248272,
+            "creation_time": 1769283597.789249,
+            "auxillary_file_paths": [
+                "results\\walker-test-030-NewModel-NoAction\\Walker\\Walker-10006914.pt"
+            ]
+        }
+    },
+    "metadata": {
+        "stats_format_version": "0.3.0",
+        "mlagents_version": "1.1.0",
+        "torch_version": "2.2.2+cu121"
+    }
+}

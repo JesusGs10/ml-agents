@@ -1,0 +1,65 @@
+{
+    "Walker": {
+        "checkpoints": [
+            {
+                "steps": 8499379,
+                "file_path": "results\\walker-test-032-NewModel-Final-Libertad\\Walker\\Walker-8499379.onnx",
+                "reward": 284.0637682378292,
+                "creation_time": 1770908974.4952383,
+                "auxillary_file_paths": [
+                    "results\\walker-test-032-NewModel-Final-Libertad\\Walker\\Walker-8499379.pt"
+                ]
+            },
+            {
+                "steps": 8999733,
+                "file_path": "results\\walker-test-032-NewModel-Final-Libertad\\Walker\\Walker-8999733.onnx",
+                "reward": 381.31908167898655,
+                "creation_time": 1770909704.9998841,
+                "auxillary_file_paths": [
+                    "results\\walker-test-032-NewModel-Final-Libertad\\Walker\\Walker-8999733.pt"
+                ]
+            },
+            {
+                "steps": 9499485,
+                "file_path": "results\\walker-test-032-NewModel-Final-Libertad\\Walker\\Walker-9499485.onnx",
+                "reward": 543.7554067310534,
+                "creation_time": 1770910435.8398917,
+                "auxillary_file_paths": [
+                    "results\\walker-test-032-NewModel-Final-Libertad\\Walker\\Walker-9499485.pt"
+                ]
+            },
+            {
+                "steps": 9999456,
+                "file_path": "results\\walker-test-032-NewModel-Final-Libertad\\Walker\\Walker-9999456.onnx",
+                "reward": 547.5829942876643,
+                "creation_time": 1770911146.9267616,
+                "auxillary_file_paths": [
+                    "results\\walker-test-032-NewModel-Final-Libertad\\Walker\\Walker-9999456.pt"
+                ]
+            },
+            {
+                "steps": 10005727,
+                "file_path": "results\\walker-test-032-NewModel-Final-Libertad\\Walker\\Walker-10005727.onnx",
+                "reward": 588.1730616760254,
+                "creation_time": 1770911152.1240377,
+                "auxillary_file_paths": [
+                    "results\\walker-test-032-NewModel-Final-Libertad\\Walker\\Walker-10005727.pt"
+                ]
+            }
+        ],
+        "final_checkpoint": {
+            "steps": 10005727,
+            "file_path": "results\\walker-test-032-NewModel-Final-Libertad\\Walker.onnx",
+            "reward": 588.1730616760254,
+            "creation_time": 1770911152.1240377,
+            "auxillary_file_paths": [
+                "results\\walker-test-032-NewModel-Final-Libertad\\Walker\\Walker-10005727.pt"
+            ]
+        }
+    },
+    "metadata": {
+        "stats_format_version": "0.3.0",
+        "mlagents_version": "1.1.0",
+        "torch_version": "2.2.2+cu121"
+    }
+}

@@ -1,0 +1,56 @@
+{
+    "Walker": {
+        "checkpoints": [
+            {
+                "steps": 15025,
+                "file_path": "results\\walker-test-025-action\\Walker\\Walker-15025.onnx",
+                "reward": -0.715845802972714,
+                "creation_time": 1759316452.9900398,
+                "auxillary_file_paths": [
+                    "results\\walker-test-025-action\\Walker\\Walker-15025.pt"
+                ]
+            },
+            {
+                "steps": 45021,
+                "file_path": "results\\walker-test-025-action\\Walker\\Walker-45021.onnx",
+                "reward": -0.6602167594448496,
+                "creation_time": 1759316555.433393,
+                "auxillary_file_paths": [
+                    "results\\walker-test-025-action\\Walker\\Walker-45021.pt"
+                ]
+            },
+            {
+                "steps": 45032,
+                "file_path": "results\\walker-test-025-action\\Walker\\Walker-45032.onnx",
+                "reward": null,
+                "creation_time": 1759333673.3362772,
+                "auxillary_file_paths": [
+                    "results\\walker-test-025-action\\Walker\\Walker-45032.pt"
+                ]
+            },
+            {
+                "steps": 45044,
+                "file_path": "results\\walker-test-025-action\\Walker\\Walker-45044.onnx",
+                "reward": null,
+                "creation_time": 1759333730.4721074,
+                "auxillary_file_paths": [
+                    "results\\walker-test-025-action\\Walker\\Walker-45044.pt"
+                ]
+            }
+        ],
+        "final_checkpoint": {
+            "steps": 45044,
+            "file_path": "results\\walker-test-025-action\\Walker.onnx",
+            "reward": null,
+            "creation_time": 1759333730.4721074,
+            "auxillary_file_paths": [
+                "results\\walker-test-025-action\\Walker\\Walker-45044.pt"
+            ]
+        }
+    },
+    "metadata": {
+        "stats_format_version": "0.3.0",
+        "mlagents_version": "1.1.0",
+        "torch_version": "2.2.2+cu121"
+    }
+}
